@@ -1,0 +1,77 @@
+/* 자동 생성 파일 — 직접 고치지 말고 design/tokens.json 을 고친 뒤 npm run tokens */
+:root {
+  --font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+  --letter-spacing: -0.02em;
+  --color-gray-50: #F2F4F6;
+  --color-gray-100: #F7F8FA;
+  --color-gray-200: #E5E8EB;
+  --color-gray-300: #D1D6DB;
+  --color-gray-400: #B0B8C1;
+  --color-gray-500: #8B95A1;
+  --color-gray-700: #4E5968;
+  --color-gray-900: #191F28;
+  --color-white: #FFFFFF;
+  --color-primary: #00C9A0;
+  --color-primary-strong: #00A886;
+  --color-primary-soft: #E7F9F4;
+  --color-orange: #FF7A45;
+  --color-orange-soft: #FFF1EB;
+  --color-navy: #1C2430;
+  --color-navy-2: #2A3442;
+  --color-sky: #E8F1FD;
+  --color-sky-ink: #3D7BC4;
+  --color-lavender: #EFEBFD;
+  --color-lavender-ink: #6B57C8;
+  --color-peach: #FDEEE6;
+  --color-peach-ink: #C46A3D;
+  --color-butter: #FFF6D9;
+  --color-butter-ink: #A9800F;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+  --space-gutter: 20px;
+  --space-section-gap: 10px;
+  --text-h1-size: 24px;
+  --text-h1-weight: 700;
+  --text-h1-lh: 1.35;
+  --text-h2-size: 20px;
+  --text-h2-weight: 700;
+  --text-h2-lh: 1.35;
+  --text-t1-size: 18px;
+  --text-t1-weight: 700;
+  --text-t1-lh: 1.4;
+  --text-t2-size: 16px;
+  --text-t2-weight: 700;
+  --text-t2-lh: 1.4;
+  --text-b1-size: 15px;
+  --text-b1-weight: 400;
+  --text-b1-lh: 1.5;
+  --text-b1-m-size: 15px;
+  --text-b1-m-weight: 500;
+  --text-b1-m-lh: 1.5;
+  --text-b2-size: 14px;
+  --text-b2-weight: 400;
+  --text-b2-lh: 1.45;
+  --text-b2-m-size: 14px;
+  --text-b2-m-weight: 500;
+  --text-b2-m-lh: 1.45;
+  --text-c1-size: 12px;
+  --text-c1-weight: 400;
+  --text-c1-lh: 1.4;
+  --text-c1-m-size: 12px;
+  --text-c1-m-weight: 500;
+  --text-c1-m-lh: 1.4;
+}
+
+.t-h1 { font-size: var(--text-h1-size); font-weight: var(--text-h1-weight); line-height: var(--text-h1-lh); letter-spacing: var(--letter-spacing); }
+.t-h2 { font-size: var(--text-h2-size); font-weight: var(--text-h2-weight); line-height: var(--text-h2-lh); letter-spacing: var(--letter-spacing); }
+.t-t1 { font-size: var(--text-t1-size); font-weight: var(--text-t1-weight); line-height: var(--text-t1-lh); letter-spacing: var(--letter-spacing); }
+.t-t2 { font-size: var(--text-t2-size); font-weight: var(--text-t2-weight); line-height: var(--text-t2-lh); letter-spacing: var(--letter-spacing); }
+.t-b1 { font-size: var(--text-b1-size); font-weight: var(--text-b1-weight); line-height: var(--text-b1-lh); letter-spacing: var(--letter-spacing); }
+.t-b1-m { font-size: var(--text-b1-m-size); font-weight: var(--text-b1-m-weight); line-height: var(--text-b1-m-lh); letter-spacing: var(--letter-spacing); }
+.t-b2 { font-size: var(--text-b2-size); font-weight: var(--text-b2-weight); line-height: var(--text-b2-lh); letter-spacing: var(--letter-spacing); }
+.t-b2-m { font-size: var(--text-b2-m-size); font-weight: var(--text-b2-m-weight); line-height: var(--text-b2-m-lh); letter-spacing: var(--letter-spacing); }
+.t-c1 { font-size: var(--text-c1-size); font-weight: var(--text-c1-weight); line-height: var(--text-c1-lh); letter-spacing: var(--letter-spacing); }
+.t-c1-m { font-size: var(--text-c1-m-size); font-weight: var(--text-c1-m-weight); line-height: var(--text-c1-m-lh); letter-spacing: var(--letter-spacing); }
