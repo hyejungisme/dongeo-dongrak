@@ -85,9 +85,11 @@ export function eventPhase(e: HouseEvent, today: string, now = new Date()): '지
   return '지난'
 }
 
-export function sortEvents(list: HouseEvent[]): HouseEvent[] {
+/** 날짜순 → 같은 날은 지금 · 이따 · 지난 순 → 시간순 */
+export function sortEvents(list: HouseEvent[], today?: string): HouseEvent[] {
   const key = (e: HouseEvent) => (e.duration === '하루 종일' || e.hour === null ? -1 : e.hour < 5 ? e.hour + 24 : e.hour)
-  return [...list].sort((a, b) => a.date.localeCompare(b.date) || key(a) - key(b))
+  const rank = (e: HouseEvent) => { const p = today ? eventPhase(e, today) : null; return p === '지난' ? 2 : p === '이따' ? 1 : 0 }
+  return [...list].sort((a, b) => a.date.localeCompare(b.date) || rank(a) - rank(b) || key(a) - key(b))
 }
 
 /* ───────── 약속 ───────── */
@@ -144,7 +146,7 @@ export function weekdaysLabel(days: number[]): string {
 export function ruleSummary(rule: Rule): string {
   if (rule.type === 'turn') {
     const c = rule.config as TurnConfig
-    const when = c.repeat === 'daily' ? '매일' : c.weekdays.length === 1 ? `${WEEK[c.weekdays[0]]}요일` : weekdaysLabel(c.weekdays)
+    const when = c.repeat === 'daily' ? '매일' : c.weekdays.length === 0 ? '요일 미정' : c.weekdays.length === 1 ? `${WEEK[c.weekdays[0]]}요일` : weekdaysLabel(c.weekdays)
     return `${when} ${c.rotate === 'week' ? '주마다' : ''} 번갈아`.replace('  ', ' ')
   }
   if (rule.type === 'always') return (rule.config as AlwaysConfig).when || '항상'
@@ -173,7 +175,7 @@ export function nextMoneyDue(c: MoneyConfig, from: string): string | null {
 /** 번갈아 내는 돈: 마지막으로 낸 사람의 반대가 다음 차례 */
 export function alternateNext(rule: Rule, expenses: Expense[], members: Member[]): ID | null {
   const c = rule.config as MoneyConfig
-  const mine = expenses.filter((e) => e.rule_id === rule.id).sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at))
+  const mine = expenses.filter((e) => e.rule_id === rule.id && !isSettle(e)).sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at))
   if (mine.length === 0) return c.first ?? members[0]?.id ?? null
   const last = mine[0].payer_id
   return members.find((m) => m.id !== last)?.id ?? last
@@ -217,23 +219,32 @@ export function tasksFor(date: string, me: ID, rules: Rule[], checks: TaskCheck[
       }
     }
   }
-  return out.sort((a, b) => Number(!!a.check) - Number(!!b.check))
+  return out // 체크해도 자리를 바꾸지 않아요 (누른 카드가 사라진 것처럼 보이지 않게)
 }
 
 /* ───────── 장부 ───────── */
 
+/** 정산 송금 기록: 지출 표에 '⇄ ' 로 시작하는 제목으로 저장해요 (보낸 사람 = payer) */
+export const SETTLE_PREFIX = '⇄ '
+export const isSettle = (e: Pick<Expense, 'title'>) => e.title.startsWith(SETTLE_PREFIX)
+
 export function ledger(expenses: Expense[], rules: Rule[], me: ID, members: Member[], month: string) {
-  const list = expenses.filter((e) => monthKey(e.date) === month).sort((a, b) => b.date.localeCompare(a.date))
+  const all = expenses.filter((e) => monthKey(e.date) === month).sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at))
+  const list = all.filter((e) => !isSettle(e))
+  const transfers = all.filter(isSettle)
   const total = list.reduce((s, e) => s + e.amount, 0)
   const myPaid = list.filter((e) => e.payer_id === me).reduce((s, e) => s + e.amount, 0)
   const theirPaid = total - myPaid
   const split = list.filter((e) => !e.rule_id)
   const splitMine = split.filter((e) => e.payer_id === me).reduce((s, e) => s + e.amount, 0)
   const splitTheirs = split.reduce((s, e) => s + e.amount, 0) - splitMine
-  const settle = Math.round((splitMine - splitTheirs) / 2) // +: 상대가 나에게 / -: 내가 상대에게
+  const sent = transfers.filter((e) => e.payer_id === me).reduce((s, e) => s + e.amount, 0)
+  const received = transfers.reduce((s, e) => s + e.amount, 0) - sent
+  // +: 상대가 나에게 보낼 돈 / -: 내가 상대에게 보낼 돈 (정산 송금 반영)
+  const settle = Math.round((splitMine - splitTheirs) / 2) + sent - received
   const fixedRules = rules.filter((r) => r.status === 'active' && r.type === 'money' && (r.config as MoneyConfig).mode === 'fixed')
   const myFixed = fixedRules.reduce((s, r) => s + ((r.config as MoneyConfig).amounts?.[me] ?? 0), 0)
   const altRules = rules.filter((r) => r.status === 'active' && r.type === 'money' && (r.config as MoneyConfig).mode === 'alternate')
   const alt = altRules.map((r) => ({ rule: r, next: alternateNext(r, expenses, members) }))
-  return { list, total, myPaid, theirPaid, settle, fixedRules, myFixed, alt }
+  return { list, transfers, total, myPaid, theirPaid, settle, splitTotal: splitMine + splitTheirs, fixedRules, myFixed, alt }
 }

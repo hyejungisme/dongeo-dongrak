@@ -42,7 +42,7 @@ export default function Promises() {
                 <h2 className="t-t2" style={{ marginBottom: 4 }}>받은 제안</h2>
                 {received.map((r) => (
                   <button key={r.id} className="row" onClick={() => openSheet({ type: 'respond', rule: r })}>
-                    <span className="row-text"><span className="t-c1-m mint">{nameOf(members, r.proposed_by)}님이 답을 기다려요</span><span className="t-b1-m">{r.title}</span></span>
+                    <span className="row-text"><span className="t-c1-m mint">{nameOf(members, r.proposed_by)}님이 답을 기다려요{r.config.end ? ' · 그만하자는 제안' : ''}</span><span className="t-b1-m">{r.title}</span></span>
                     <Icon name="right" size={18} className="muted-2" />
                   </button>
                 ))}
@@ -53,7 +53,7 @@ export default function Promises() {
                 <h2 className="t-t2" style={{ marginTop: received.length ? 16 : 0, marginBottom: 4 }}>보낸 제안</h2>
                 {sent.map((r) => (
                   <button key={r.id} className="row" onClick={() => setCancel(r)}>
-                    <span className="row-text"><span className="t-c1 muted">{mate ? `${mateName}님 답 기다리는 중` : '룸메이트가 들어오면 보여요'}</span><span className="t-b1-m">{r.title}</span></span>
+                    <span className="row-text"><span className="t-c1 muted">{mate ? `${mateName}님 답 기다리는 중` : '룸메이트가 들어오면 보여요'}{r.config.end ? ' · 그만하자는 제안' : ''}</span><span className="t-b1-m">{r.title}</span></span>
                     <Icon name="right" size={18} className="muted-2" />
                   </button>
                 ))}
@@ -92,8 +92,10 @@ export default function Promises() {
 
       <Sheet open={!!cancel} onClose={() => setCancel(null)} title="보낸 제안" footer={
         <>
-          <Button variant="danger" onClick={async () => { if (cancel) { await app.cancelProposal(cancel); app.toast('제안을 취소했어요') } setCancel(null) }}>제안 취소하기</Button>
-          <Button variant="outline" onClick={() => setCancel(null)}>그대로 두기</Button>
+          <Button variant="danger" onClick={async () => { if (cancel) { await app.cancelProposal(cancel); app.toast('제안을 취소했어요') } setCancel(null) }}>제안 취소</Button>
+          {cancel && !cancel.config.end
+            ? <Button variant="outline" onClick={() => { const r = cancel; setCancel(null); openSheet({ type: 'propose', editOf: r }) }}>고치기</Button>
+            : <Button variant="outline" onClick={() => setCancel(null)}>그대로 두기</Button>}
         </>
       }>
         {cancel && (
@@ -101,7 +103,7 @@ export default function Promises() {
             <h3 className="t-t1">{cancel.title}</h3>
             <div className="wrap"><span className="tag">{RULE_TYPES.find((t) => t.type === cancel.type)?.group}</span><span className="tag">{ruleSummary(cancel)}</span></div>
             {cancel.message && <div className="card-gray t-b1 ink">“{cancel.message}”</div>}
-            <p className="t-b2 muted">취소하면 {mateName}님 화면에서도 사라져요.</p>
+            <p className="t-b2 muted">고치면 {mateName}님에게 고친 내용으로 보여요. 취소하면 {mateName}님 화면에서도 사라져요.</p>
           </div>
         )}
       </Sheet>

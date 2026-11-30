@@ -7,10 +7,13 @@ export type Phase = 'loading' | 'signedOut' | 'profile' | 'house' | 'ready'
 
 export type SheetState =
   | { type: 'announce'; date?: string }
-  | { type: 'propose'; preset?: Partial<Rule>; replaces?: Rule; counterTo?: Rule }
+  | { type: 'propose'; preset?: Partial<Rule>; replaces?: Rule; counterTo?: Rule; editOf?: Rule; ending?: Rule }
   | { type: 'respond'; rule: Rule }
-  | { type: 'expense'; ruleId?: ID | null }
+  | { type: 'expense'; ruleId?: ID | null; edit?: Expense }
   | { type: 'todayAll'; date: string }
+
+export interface ToastMsg { text: string; tone: 'success' | 'error' | 'info'; action?: { label: string; run: () => void } }
+export interface ToastOpts { tone?: ToastMsg['tone']; action?: ToastMsg['action'] }
 
 const EMPTY: HouseData = { events: [], rules: [], checks: [], expenses: [] }
 const TABLE_KEY: Record<HouseTable, keyof HouseData> = { events: 'events', rules: 'rules', task_checks: 'checks', expenses: 'expenses' }
@@ -24,11 +27,11 @@ interface Ctx {
   mate: Member | null
   data: HouseData
   today: string
-  toastMsg: string | null
+  toastMsg: ToastMsg | null
   sheet: SheetState | null
   openSheet: (s: SheetState) => void
   closeSheet: () => void
-  toast: (m: string) => void
+  toast: (m: string, opts?: ToastOpts) => void
   boot: () => Promise<void>
   reload: () => Promise<void>
   saveProfile: (p: Omit<Profile, 'id'>) => Promise<void>
@@ -37,12 +40,12 @@ interface Ctx {
   // 편의 동작
   addEvent: (e: Omit<HouseEvent, 'id' | 'house_id' | 'author_id' | 'acked_by' | 'acked_at' | 'created_at'>) => Promise<void>
   ackEvent: (e: HouseEvent) => Promise<void>
-  propose: (r: Pick<Rule, 'type' | 'title' | 'message' | 'config' | 'replaces'>, counterTo?: Rule) => Promise<void>
+  propose: (r: Pick<Rule, 'type' | 'title' | 'message' | 'config' | 'replaces'>, counterTo?: Rule, editOf?: Rule) => Promise<void>
   accept: (r: Rule) => Promise<void>
   cancelProposal: (r: Rule) => Promise<void>
   endRule: (r: Rule) => Promise<void>
   toggleTask: (rule: Rule, date: string, check: TaskCheck | null, amount: number | null) => Promise<void>
-  addExpense: (e: Omit<Expense, 'id' | 'house_id' | 'created_by' | 'created_at'>) => Promise<void>
+  addExpense: (e: Omit<Expense, 'id' | 'house_id' | 'created_by' | 'created_at'>) => Promise<ID>
 }
 
 const AppCtx = createContext<Ctx | null>(null)
@@ -60,16 +63,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [house, setHouse] = useState<House | null>(null)
   const [members, setMembers] = useState<Member[]>([])
   const [data, setData] = useState<HouseData>(EMPTY)
-  const [toastMsg, setToast] = useState<string | null>(null)
+  const [toastMsg, setToast] = useState<ToastMsg | null>(null)
   const [sheet, setSheet] = useState<SheetState | null>(null)
   const [today, setToday] = useState(todayISO())
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
-  const toast = useCallback((m: string) => {
-    setToast(m)
+  const toast = useCallback((m: string, opts?: ToastOpts) => {
+    setToast({ text: m, tone: opts?.tone ?? 'success', action: opts?.action })
     clearTimeout(toastTimer.current)
-    toastTimer.current = setTimeout(() => setToast(null), 2400)
+    toastTimer.current = setTimeout(() => setToast(null), opts?.action ? 5000 : opts?.tone === 'error' ? 3200 : 2400)
   }, [])
+  const err = useCallback((e: unknown) => toast((e as Error).message, { tone: 'error' }), [toast])
 
   // 자정이 지나면 '오늘'을 바꿔요
   useEffect(() => {
@@ -93,10 +97,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setData(await b.loadHouseData(h.house.id))
       setPhase('ready')
     } catch (e) {
-      toast((e as Error).message)
+      err(e)
       setPhase('signedOut')
     }
-  }, [toast])
+  }, [err])
+
+  // 화면 단계가 바뀌면(로그인 성공 등) 이전 단계의 오류 토스트를 지워요
+  useEffect(() => { setToast((t) => (t?.tone === 'error' ? null : t)) }, [phase])
 
   useEffect(() => {
     boot()
@@ -129,17 +136,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       await backend().upsert(table, row as unknown as { id: ID } & Record<string, unknown>)
     } catch (e) {
-      toast((e as Error).message)
+      err(e)
       reload()
       throw e
     }
-  }, [toast, reload])
+  }, [err, reload])
 
   const removeRow = useCallback(async (table: HouseTable, id: ID) => {
     const k = TABLE_KEY[table]
     setData((d) => ({ ...d, [k]: (d[k] as unknown as { id: ID }[]).filter((x) => x.id !== id) }))
-    try { await backend().remove(table, id) } catch (e) { toast((e as Error).message); reload() }
-  }, [toast, reload])
+    try { await backend().remove(table, id) } catch (e) { err(e); reload() }
+  }, [err, reload])
 
   const saveProfile = useCallback(async (p: Omit<Profile, 'id'>) => {
     if (!me) return
@@ -166,7 +173,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ackEvent: async (e) => {
         await mutate('events', { ...e, acked_by: me, acked_at: now() })
       },
-      propose: async (r, counterTo) => {
+      propose: async (r, counterTo, editOf) => {
+        if (editOf) { await mutate('rules', { ...editOf, ...r, updated_at: now() }); return }
         if (counterTo) await mutate('rules', { ...counterTo, status: 'declined', responded_at: now(), updated_at: now() })
         await mutate('rules', {
           id: uid(), house_id: houseId, status: 'proposed', proposed_by: me!, responded_at: null,
@@ -174,7 +182,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         } as Rule)
       },
       accept: async (r) => {
-        await mutate('rules', { ...r, status: 'active', responded_at: now(), updated_at: now() })
+        // 그만하자는 제안이면 제안 자체도 '끝남'으로 남겨요
+        await mutate('rules', { ...r, status: r.config.end ? 'ended' : 'active', responded_at: now(), updated_at: now() })
         if (r.replaces) {
           const old = data.rules.find((x) => x.id === r.replaces)
           if (old) await mutate('rules', { ...old, status: 'ended', updated_at: now() })
@@ -200,7 +209,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         await mutate('task_checks', { id: uid(), house_id: houseId, rule_id: rule.id, date, user_id: me!, expense_id: expenseId, created_at: now() })
       },
       addExpense: async (e) => {
-        await mutate('expenses', { ...e, id: uid(), house_id: houseId, created_by: me!, created_at: now() })
+        const id = uid()
+        await mutate('expenses', { ...e, id, house_id: houseId, created_by: me!, created_at: now() })
+        return id
       },
     }
   }, [phase, me, profile, house, members, data, today, toastMsg, sheet, toast, boot, reload, saveProfile, mutate, removeRow])

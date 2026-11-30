@@ -18,7 +18,7 @@ import { MyHome, MyProfile, NotifySettings, Privacy, Help } from './screens/my/M
 const ONBOARD: Record<string, string[]> = {
   signedOut: ['/start', '/intro/1', '/intro/2', '/auth'],
   profile: ['/setup/name', '/setup/area'],
-  house: ['/setup/house'],
+  house: ['/setup/house', '/setup/name', '/setup/area'],
 }
 
 export default function App() {

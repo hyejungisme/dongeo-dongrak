@@ -8,26 +8,35 @@ import { timeAgo } from '../../lib/date'
 import type { Comment, Post, PostCategory } from '../../lib/types'
 
 const CATS: PostCategory[] = ['동거 고민', '자취 꿀팁', '정산·돈', '질문']
-const FILTERS = ['인기', '최신', ...CATS, '내 글'] as const
+const FILTERS = ['전체', '우리 동네', ...CATS, '내 글'] as const
 const catTone = (c: string) => (c === '동거 고민' ? 'tag-mint' : c === '정산·돈' ? 'tag-orange' : '')
 
 export function Community() {
   const nav = useNavigate()
   const [sp, setSp] = useSearchParams()
-  const f = (sp.get('f') ?? '인기') as (typeof FILTERS)[number]
+  const { profile } = useApp()
+  const f = (sp.get('f') ?? '전체') as (typeof FILTERS)[number]
+  const sort = sp.get('s') === 'new' ? 'new' : 'hot'
   const [posts, setPosts] = useState<Post[] | null>(null)
   useEffect(() => { backend().listPosts().then(setPosts).catch(() => setPosts([])) }, [])
+  const myArea = profile?.area ?? ''
   const list = (posts ?? [])
-    .filter((p) => f === '인기' || f === '최신' || (f === '내 글' ? p.is_mine : p.category === f))
-    .sort((a, b) => (f === '인기' ? b.like_count + b.comment_count * 2 - (a.like_count + a.comment_count * 2) : b.created_at.localeCompare(a.created_at)))
+    .filter((p) => f === '전체' || (f === '우리 동네' ? !!myArea && p.area === myArea : f === '내 글' ? p.is_mine : p.category === f))
+    .sort((a, b) => (sort === 'hot' ? b.like_count + b.comment_count * 2 - (a.like_count + a.comment_count * 2) : b.created_at.localeCompare(a.created_at)))
+  const setParam = (k: string, v: string | null) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); setSp(n, { replace: true }) }
   return (
     <div className="screen screen-gray">
       <AppBar back title="커뮤니티" right={<button className="icon-btn" aria-label="검색" onClick={() => nav('/find/search')}><Icon name="search" size={22} /></button>} />
       <div className="chips-scroll" style={{ padding: '4px 20px 12px', background: 'var(--color-white)' }}>
-        {FILTERS.map((c) => <Chip key={c} on={f === c} onClick={() => setSp(c === '인기' ? {} : { f: c }, { replace: true })}>{c}</Chip>)}
+        {FILTERS.map((c) => <Chip key={c} on={f === c} onClick={() => setParam('f', c === '전체' ? null : c)}>{c === '우리 동네' && myArea ? myArea.split(' ').slice(-1)[0] : c}</Chip>)}
+      </div>
+      <div className="hstack pad" style={{ justifyContent: 'flex-end', gap: 4, padding: '8px 20px 0' }}>
+        {(['hot', 'new'] as const).map((k) => (
+          <button key={k} className={cx('more-btn', sort === k && 'ink')} style={{ fontWeight: sort === k ? 700 : 500, padding: '0 6px' }} aria-pressed={sort === k} onClick={() => setParam('s', k === 'hot' ? null : 'new')}>{k === 'hot' ? '인기순' : '최신순'}</button>
+        ))}
       </div>
       <main className="scroll scroll-fab pad stack" style={{ paddingTop: 12 }}>
-        {posts === null ? <Spinner /> : list.length === 0 ? <div className="group"><Empty icon="comment" title={f === '내 글' ? '아직 쓴 글이 없어요' : '아직 글이 없어요'} desc="첫 이야기를 남겨보세요" /></div> : list.map((p) => (
+        {posts === null ? <Spinner /> : list.length === 0 ? <div className="group"><Empty icon="comment" title={f === '내 글' ? '아직 쓴 글이 없어요' : f === '우리 동네' ? `${myArea || '우리 동네'} 이웃 글이 아직 없어요` : '아직 글이 없어요'} desc="첫 이야기를 남겨보세요" /></div> : list.map((p) => (
           <button key={p.id} className="post-card" onClick={() => nav(`/find/community/${p.id}`)}>
             <span className={cx('tag', catTone(p.category))}>{p.category}</span>
             <h3>{p.title}</h3>
@@ -63,7 +72,7 @@ export function PostDetail() {
 
   const like = async () => {
     setPost({ ...post, liked: !post.liked, like_count: post.like_count + (post.liked ? -1 : 1) })
-    try { await backend().toggleLike(post.id, !post.liked) } catch (e) { app.toast((e as Error).message); load() }
+    try { await backend().toggleLike(post.id, !post.liked) } catch (e) { app.toast((e as Error).message, { tone: 'error' }); load() }
   }
   const send = async () => {
     const body = text.trim()
@@ -72,7 +81,7 @@ export function PostDetail() {
     try {
       await backend().createComment({ post_id: post.id, body, anonymous: anon, author_name: app.profile?.name ?? '이웃' })
       await load()
-    } catch (e) { app.toast((e as Error).message) }
+    } catch (e) { app.toast((e as Error).message, { tone: 'error' }) }
   }
 
   return (
@@ -103,7 +112,10 @@ export function PostDetail() {
         </section>
       </main>
       <form className="comment-bar" onSubmit={(e) => { e.preventDefault(); send() }}>
-        <button type="button" className={cx('tag', anon && 'tag-mint')} onClick={() => setAnon(!anon)} style={{ height: 30 }}>{anon ? '익명' : '실명'}</button>
+        <button type="button" className="hstack hit" role="checkbox" aria-checked={anon} onClick={() => setAnon(!anon)} style={{ gap: 4, flex: 'none' }}>
+          <span className={cx('check', anon && 'check-on')} style={{ width: 20, height: 20, margin: 0 }}><Icon name="check" size={12} stroke={3} /></span>
+          <span className="t-c1-m ink">익명</span>
+        </button>
         <input placeholder="따뜻한 댓글을 남겨주세요" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} />
         <button type="submit" className="icon-btn mint" aria-label="보내기" disabled={!text.trim()} style={{ opacity: text.trim() ? 1 : 0.4 }}><Icon name="send" size={22} /></button>
       </form>
@@ -131,7 +143,7 @@ export function PostWrite() {
       const id = await backend().createPost({ category: cat, title: title.trim(), body: body.trim(), anonymous: anon, author_name: app.profile?.name ?? '이웃', area: app.profile?.area ?? null })
       app.toast('글을 올렸어요')
       nav(`/find/community/${id}`, { replace: true })
-    } catch (e) { app.toast((e as Error).message) } finally { setBusy(false) }
+    } catch (e) { app.toast((e as Error).message, { tone: 'error' }) } finally { setBusy(false) }
   }
   return (
     <div className="screen">

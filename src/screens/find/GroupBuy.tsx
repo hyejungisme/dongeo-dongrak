@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useApp } from '../../lib/store'
 import { AppBar, Avatar, Button, Chip, Empty, Sheet, TabBar } from '../../components/ui'
 import { Icon } from '../../components/Icon'
-import { GROUP_BUYS, closesAt, discount, joinedList, remaining, saveJoined, type GroupBuy } from '../../data/groupbuys'
+import { GROUP_BUYS, closesAt, discount, joinedList, remaining, saveJoined, type GroupBuy, type Joined } from '../../data/groupbuys'
 import { won } from '../../lib/date'
 import { alternateNext, nameOf } from '../../lib/logic'
 import type { MoneyConfig } from '../../lib/types'
@@ -60,8 +60,10 @@ export function GroupBuyDetail() {
   const { data, members, uid: me, mate, today } = app
   const nav = useNavigate()
   const now = useNow()
-  const [joined, setJoined] = useState(() => joinedList()[id ?? ''] ?? 0)
+  const [joinedInfo, setJoinedInfo] = useState<Joined | null>(() => joinedList()[id ?? ''] ?? null)
+  const joined = joinedInfo?.qty ?? 0
   const [sheet, setSheet] = useState(false)
+  const [cancelOpen, setCancelOpen] = useState(false)
   const [qty, setQty] = useState(1)
   const [toLedger, setToLedger] = useState(true)
   if (!g) return <div className="screen"><AppBar back title="공동구매" /><Empty title="상품을 찾을 수 없어요" /></div>
@@ -72,13 +74,23 @@ export function GroupBuyDetail() {
   const names = ['서', '하', '지', '민', '도', '윤', '준', '아']
 
   const join = async () => {
-    saveJoined(g.id, qty)
-    setJoined(qty)
+    let expenseId: string | null = null
     if (toLedger && g.living && livingRule) {
-      await app.addExpense({ title: g.title, amount: g.price * qty, date: today, rule_id: livingRule.id, payer_id: me! })
+      expenseId = await app.addExpense({ title: g.title, amount: g.price * qty, date: today, rule_id: livingRule.id, payer_id: me! })
     }
+    const info = { qty, expenseId }
+    saveJoined(g.id, info)
+    setJoinedInfo(info)
     setSheet(false)
-    app.toast('참여했어요 · 인원이 모이면 알려드릴게요')
+    app.toast(expenseId ? '참여했어요 · 장부에도 기록했어요' : '참여했어요 · 인원이 모이면 알려드릴게요')
+  }
+
+  const cancel = async () => {
+    if (joinedInfo?.expenseId) await app.removeRow('expenses', joinedInfo.expenseId)
+    saveJoined(g.id, null)
+    setJoinedInfo(null)
+    setCancelOpen(false)
+    app.toast(joinedInfo?.expenseId ? '참여를 취소했어요 · 장부 기록도 지웠어요' : '참여를 취소했어요')
   }
 
   return (
@@ -103,7 +115,7 @@ export function GroupBuyDetail() {
             <p className="t-b2 muted">인원이 모이면 결제가 진행돼요. 마감까지 모이지 않으면 자동으로 취소돼요.</p>
           </div>
           {g.living && livingRule && mate && (
-            <div className="card-mint stack" style={{ gap: 4 }}>
+            <div className="card-info stack" style={{ gap: 4 }}>
               <span className="t-c1-m mint">함께 사는 룸메이트와</span>
               <span className="t-b1-m">{mate.name}님과 번갈아 사는 {livingRule.title}이에요</span>
               <span className="t-b2 ink">이번엔 {next === me ? '내' : `${nameOf(members, next)}님`} 차례 · 참여하면 '{livingRule.title} 번갈아 사기'에 기록돼요</span>
@@ -120,8 +132,22 @@ export function GroupBuyDetail() {
       </main>
       <div className="bottom-cta">
         <div><div className="t-c1 muted">{joined ? `${joined}개 참여 중` : '1개'}</div><div className="t-t2">{won(g.price * (joined || 1))}</div></div>
-        <div className="grow">{joined ? <Button variant="outline" onClick={() => { saveJoined(g.id, 0); setJoined(0); app.toast('참여를 취소했어요') }}>참여 취소</Button> : <Button onClick={() => setSheet(true)}>참여하기</Button>}</div>
+        <div className="grow">{joined ? (
+          <div className="hstack" style={{ gap: 8 }}>
+            <div className="btn btn-secondary btn-full" role="status" style={{ cursor: 'default' }}><Icon name="check" size={18} />참여 중 · {count}/{g.goal}명</div>
+            <button className="btn btn-ghost hit" style={{ flex: 'none', padding: '0 8px' }} onClick={() => setCancelOpen(true)}>취소</button>
+          </div>
+        ) : <Button onClick={() => setSheet(true)}>참여하기</Button>}</div>
       </div>
+
+      <Sheet open={cancelOpen} onClose={() => setCancelOpen(false)} title="참여를 취소할까요?" footer={
+        <>
+          <Button variant="danger" onClick={cancel}>참여 취소</Button>
+          <Button variant="outline" onClick={() => setCancelOpen(false)}>계속 참여</Button>
+        </>
+      }>
+        <p className="t-b1 ink">{joinedInfo?.expenseId ? '우리 집 장부에 기록된 지출도 함께 지워져요.' : '자리가 다시 다른 이웃에게 열려요.'}</p>
+      </Sheet>
 
       <Sheet open={sheet} onClose={() => setSheet(false)} title="참여하기" footer={<Button onClick={join}>{won(g.price * qty)} 참여하기</Button>}>
         <div className="stack-16">

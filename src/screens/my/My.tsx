@@ -30,9 +30,22 @@ function InviteBox() {
   )
 }
 
+function useLogout() {
+  const app = useApp()
+  const nav = useNavigate()
+  return async () => {
+    const isDemo = backend().mode === 'demo'
+    await backend().signOut()
+    if (isDemo && hasServer) setDemoMode(false)
+    await app.boot()
+    nav('/start', { replace: true })
+  }
+}
+
 export function MyHome() {
   const { profile, mate, members, uid: me } = useApp()
   const nav = useNavigate()
+  const logout = useLogout()
   const unseen = useUnseen()
   const meM = members.find((m) => m.id === me)
   return (
@@ -62,6 +75,7 @@ export function MyHome() {
           <Row title="개인정보 · 보안" onClick={() => nav('/my/privacy')} />
           <Row title="고객센터" onClick={() => nav('/my/help')} />
         </div>
+        <button className="btn btn-ghost" style={{ alignSelf: 'center' }} onClick={logout}>로그아웃</button>
       </main>
       <TabBar />
     </div>
@@ -88,7 +102,7 @@ export function MyProfile() {
             <div className="card-gray hstack" style={{ gap: 12 }}><Avatar label={mate.name} size={40} /><span className="row-text"><span className="t-b1-m">{mate.name}</span><span className="t-b2 muted">{mate.area || '동네 미설정'}</span></span></div>
           ) : <p className="t-b2 muted" style={{ marginBottom: 8 }}>아직 혼자예요. 초대 코드를 보내 룸메이트를 불러주세요.</p>}
         </div>
-        <InviteBox />
+        {!mate && <InviteBox />}
       </main>
     </div>
   )
@@ -97,7 +111,7 @@ export function MyProfile() {
 const NOTI = [
   { k: 'event', t: '룸메이트 일정', d: '손님, 늦은 귀가, 재택을 알리면' },
   { k: 'proposal', t: '약속 제안 · 응답', d: '새 제안이나 답이 오면' },
-  { k: 'task', t: '오늘 지킬 약속', d: '내 차례인 날 아침에' },
+  { k: 'task', t: '오늘 할 일', d: '내 차례인 날 아침에' },
   { k: 'money', t: '돈 내는 날', d: '관리비처럼 정한 날 아침에' },
   { k: 'gb', t: '공동구매 마감', d: '참여한 공동구매가 마감되기 전에' },
 ]
@@ -144,7 +158,7 @@ export function Privacy() {
           {isDemo ? '데모 모드예요. 모든 기록은 이 브라우저에만 저장되고 서버로 보내지 않아요.' : '기록은 우리 집 두 사람만 볼 수 있게 저장돼요. 커뮤니티 익명 글은 작성자를 다른 사람에게 보여주지 않아요.'}
         </div>
         <Row icon="logout" title="로그아웃" onClick={logout} chevron={false} />
-        <Row icon="door" title="우리 집 나가기" sub="함께 쓰던 기록은 남은 사람에게 그대로 있어요" onClick={() => setLeave(true)} chevron={false} />
+        <Row icon="door" title="우리 집 나가기" sub={isDemo ? '데모에서는 이 집의 예시 기록이 모두 지워져요' : '함께 쓰던 기록은 남은 사람에게 그대로 있어요'} onClick={() => setLeave(true)} chevron={false} />
         {isDemo && <Row icon="trash" title="데모 기록 모두 지우기" sub="처음 상태로 돌아가요" onClick={() => { resetDemo(); if (hasServer) setDemoMode(false); app.boot(); nav('/start', { replace: true }) }} chevron={false} />}
       </main>
       <Sheet open={leave} onClose={() => setLeave(false)} title="우리 집에서 나갈까요?" footer={
@@ -159,9 +173,11 @@ export function Privacy() {
 
 const FAQ = [
   ['룸메이트는 어떻게 초대하나요?', '마이 탭이나 프로필에서 초대 코드를 보내주세요. 룸메이트가 가입한 뒤 "초대 코드로 들어가기"에 6자리를 입력하면 같은 집이 돼요.'],
-  ['이벤트 알리기와 약속은 뭐가 달라요?', '이벤트 알리기는 손님·늦은 귀가처럼 그날만 생기는 일을 바로 알리는 거예요. 약속은 둘이 동의해야 시작되는, 계속 지키는 규칙이에요.'],
+  ['일정과 약속은 뭐가 달라요?', '일정은 손님·늦은 귀가처럼 그날만 생기는 일을 바로 알리는 거예요. 약속은 둘이 동의해야 시작되는, 계속 지키는 규칙이에요. 약속 중 내 차례인 일은 홈의 "오늘 할 일"에 보여요.'],
   ['약속 제안을 거절할 수 있나요?', '"다른 안 제안"으로 원하는 방식을 다시 보낼 수 있어요. 서로 좋다고 할 때까지 주고받을 수 있어요.'],
-  ['관리비를 냈다고 체크하면 어떻게 되나요?', '오늘 지킬 약속에서 체크하면 장부에 내 몫이 자동으로 기록돼요. 체크를 풀면 기록도 함께 지워져요.'],
+  ['약속을 그만하고 싶어요', '약속 상세에서 "그만하자고 제안하기"를 누르면 룸메이트가 좋다고 할 때 약속이 끝나요. 한 사람이 혼자 없애지 않아요.'],
+  ['정산은 어떻게 끝내나요?', '장부에서 보낼 돈이 보이면 송금한 뒤 "보냈어요"를 눌러주세요. 정산 기록이 남고 그 달 정산 금액이 0원이 돼요.'],
+  ['관리비를 냈다고 체크하면 어떻게 되나요?', '오늘 할 일에서 체크하면 장부에 내 몫이 자동으로 기록돼요. 체크를 풀면 기록도 함께 지워져요.'],
   ['공동구매는 실제로 결제되나요?', '지금은 시연용이라 실제 결제·배송은 되지 않아요.'],
 ]
 

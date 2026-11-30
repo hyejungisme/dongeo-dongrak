@@ -39,7 +39,10 @@ export interface HouseEvent {
 export type RuleType = 'turn' | 'always' | 'money'
 export type RuleStatus = 'active' | 'proposed' | 'declined' | 'cancelled' | 'ended'
 
-export interface TurnConfig {
+/** 모든 약속 설정에 공통: end=true 이면 '이 약속 그만하자'는 제안이에요 */
+interface ConfigBase { end?: boolean }
+
+export interface TurnConfig extends ConfigBase {
   start: string // YYYY-MM-DD
   repeat: 'daily' | 'weekly'
   weekdays: number[] // 0=일 … 6=토 (weekly)
@@ -47,12 +50,12 @@ export interface TurnConfig {
   first: ID
 }
 
-export interface AlwaysConfig {
+export interface AlwaysConfig extends ConfigBase {
   start: string
   when: string // '항상', '매일 밤' …
 }
 
-export interface MoneyConfig {
+export interface MoneyConfig extends ConfigBase {
   start: string
   mode: 'alternate' | 'fixed'
   day: number | null // fixed: 매달 n일

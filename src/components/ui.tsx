@@ -1,5 +1,5 @@
-import { useEffect, type ReactNode } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from './Icon'
 import { useApp } from '../lib/store'
 
@@ -11,7 +11,7 @@ export function cx(...c: (string | false | null | undefined)[]) {
 export function Avatar({ label, mine, size = 26 }: { label: string; mine?: boolean; size?: number }) {
   return (
     <span className={cx('avatar', mine ? 'avatar-me' : 'avatar-mate')} style={{ width: size, height: size, fontSize: Math.round(size * 0.46) }}>
-      {label.slice(0, 1)}
+      {label === '익명' ? <Icon name="user" size={Math.round(size * 0.6)} /> : label.slice(0, 1)}
     </span>
   )
 }
@@ -32,6 +32,8 @@ export function AppBar({ title, back, right, large }: { title?: ReactNode; back?
 }
 
 export function TabBar() {
+  const { pathname } = useLocation()
+  const section = pathname.startsWith('/find') ? '/find' : pathname.startsWith('/my') ? '/my' : '/'
   const tabs = [
     { to: '/', label: '공동생활', icon: 'home' },
     { to: '/find', label: '찾기', icon: 'search' },
@@ -40,8 +42,8 @@ export function TabBar() {
   return (
     <nav className="tabbar">
       {tabs.map((t) => (
-        <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => cx('tab', isActive && 'tab-on')}>
-          {({ isActive }) => (<><Icon name={t.icon} size={24} fill={isActive && t.icon !== 'search'} stroke={isActive ? 2.4 : 2} /><span>{t.label}</span></>)}
+        <NavLink key={t.to} to={t.to} className={cx('tab', section === t.to && 'tab-on')} aria-current={section === t.to ? 'page' : undefined}>
+          <Icon name={t.icon} size={24} fill={section === t.to && t.icon !== 'search'} stroke={section === t.to ? 2.4 : 2} /><span>{t.label}</span>
         </NavLink>
       ))}
     </nav>
@@ -84,15 +86,38 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   )
 }
 
-export function Sheet({ open, onClose, title, children, footer, progress, onBack, tall }: {
-  open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode; progress?: [number, number]; onBack?: () => void; tall?: boolean
+/* ── 시트 ↔ 브라우저 '뒤로' 연동 ──
+   시트를 열면 기록을 하나 쌓고, 휴대폰 '뒤로'를 누르면 맨 위 시트만 닫혀요. */
+const openSheets: { close: () => void }[] = []
+let skipPop = 0
+if (typeof window !== 'undefined') {
+  window.addEventListener('popstate', () => {
+    if (skipPop > 0) { skipPop--; return }
+    openSheets.pop()?.close()
+  })
+}
+
+export function Sheet({ open, onClose, title, children, footer, footHint, progress, onBack, tall }: {
+  open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode; footHint?: ReactNode; progress?: [number, number]; onBack?: () => void; tall?: boolean
 }) {
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const token = Math.random().toString(36).slice(2)
+    let popped = false
+    const entry = { close: () => { popped = true; closeRef.current() } }
+    openSheets.push(entry)
+    window.history.pushState({ ...(window.history.state ?? {}), __sheet: token }, '')
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current()
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      const i = openSheets.indexOf(entry)
+      if (i >= 0) openSheets.splice(i, 1)
+      if (!popped && window.history.state?.__sheet === token) { skipPop++; window.history.back() }
+    }
+  }, [open])
   if (!open) return null
   return (
     <div className="sheet-root" role="dialog" aria-modal="true">
@@ -100,7 +125,7 @@ export function Sheet({ open, onClose, title, children, footer, progress, onBack
       <div className={cx('sheet', tall && 'sheet-tall')}>
         <div className="sheet-grip" />
         {progress && (
-          <div className="sheet-progress">
+          <div className="sheet-progress" aria-label={`${progress[1]}단계 중 ${progress[0]}단계`}>
             {Array.from({ length: progress[1] }, (_, i) => <span key={i} className={cx(i < progress[0] && 'on')} />)}
           </div>
         )}
@@ -112,7 +137,12 @@ export function Sheet({ open, onClose, title, children, footer, progress, onBack
           </div>
         )}
         <div className="sheet-body">{children}</div>
-        {footer && <div className="sheet-foot">{footer}</div>}
+        {footer && (
+          <div className="sheet-foot-wrap">
+            {footHint && <p className="foot-hint t-c1-m">{footHint}</p>}
+            <div className="sheet-foot">{footer}</div>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -121,14 +151,26 @@ export function Sheet({ open, onClose, title, children, footer, progress, onBack
 export function Toast() {
   const { toastMsg } = useApp()
   if (!toastMsg) return null
-  return <div className="toast" role="status"><Icon name="check" size={16} stroke={2.6} />{toastMsg}</div>
+  const err = toastMsg.tone === 'error'
+  return (
+    <div className={cx('toast', err && 'toast-error')} role={err ? 'alert' : 'status'}>
+      <Icon name={err ? 'alert' : toastMsg.tone === 'info' ? 'info' : 'check'} size={16} stroke={2.6} />
+      <span>{toastMsg.text}</span>
+      {toastMsg.action && <button className="toast-action" onClick={toastMsg.action.run}>{toastMsg.action.label}</button>}
+    </div>
+  )
+}
+
+/** 버튼이 비활성일 때 이유를 한 줄로 보여줘요 */
+export function FootHint({ children }: { children: ReactNode }) {
+  return <p className="foot-hint t-c1-m">{children}</p>
 }
 
 export function SectionHead({ title, badge, right, sub }: { title: ReactNode; badge?: ReactNode; right?: ReactNode; sub?: ReactNode }) {
   return (
     <div className="sec-head">
       <div className="sec-head-left">
-        <h2 className="t-t2">{title}</h2>
+        <h2 className="t-t1">{title}</h2>
         {badge !== undefined && <span className="sec-badge t-b2-m">{badge}</span>}
       </div>
       {right}

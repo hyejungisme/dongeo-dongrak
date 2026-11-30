@@ -44,11 +44,18 @@ export function remaining(g: GroupBuy, now = new Date()): string {
 export const discount = (g: GroupBuy) => Math.round((1 - g.price / g.original) * 100)
 
 const JOIN_KEY = 'dgdr-joined-gb'
-export function joinedList(): Record<string, number> {
-  try { return JSON.parse(localStorage.getItem(JOIN_KEY) ?? '{}') } catch { return {} }
+export interface Joined { qty: number; expenseId: string | null }
+/** 참여 정보: 수량 + 장부에 함께 기록한 지출 id (취소할 때 같이 지워요) */
+export function joinedList(): Record<string, Joined> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(JOIN_KEY) ?? '{}') as Record<string, number | Joined>
+    const out: Record<string, Joined> = {}
+    for (const [k, v] of Object.entries(raw)) out[k] = typeof v === 'number' ? { qty: v, expenseId: null } : v
+    return out
+  } catch { return {} }
 }
-export function saveJoined(id: string, qty: number) {
-  const j = joinedList()
-  if (qty > 0) j[id] = qty; else delete j[id]
-  try { localStorage.setItem(JOIN_KEY, JSON.stringify(j)) } catch { /* 무시 */ }
+export function saveJoined(id: string, j: Joined | null) {
+  const all = joinedList()
+  if (j && j.qty > 0) all[id] = j; else delete all[id]
+  try { localStorage.setItem(JOIN_KEY, JSON.stringify(all)) } catch { /* 무시 */ }
 }

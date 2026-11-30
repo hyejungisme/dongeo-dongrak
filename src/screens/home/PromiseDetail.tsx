@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useApp } from '../../lib/store'
-import { AppBar, Avatar, Button, Empty, Sheet } from '../../components/ui'
+import { AppBar, Avatar, Button, Empty } from '../../components/ui'
 import { Icon } from '../../components/Icon'
 import { RULE_TYPES, alternateNext, nameOf, nextMoneyDue, nextTurns, ruleSummary } from '../../lib/logic'
 import { WEEK, shortLabel, slashLabel, weekday, won } from '../../lib/date'
@@ -13,11 +12,11 @@ export default function PromiseDetail() {
   const app = useApp()
   const { data, uid: me, members, mate, today, openSheet } = app
   const nav = useNavigate()
-  const [end, setEnd] = useState(false)
   const r = data.rules.find((x) => x.id === id)
-  if (!r) return <div className="screen"><AppBar back title="약속" /><Empty title="약속을 찾을 수 없어요" /></div>
+  if (!r || (r.status !== 'active' && r.status !== 'ended')) return <div className="screen"><AppBar back title="약속" /><Empty title="약속을 찾을 수 없어요" desc="지워졌거나 주소가 잘못됐어요" action={<Button small full={false} variant="outline" onClick={() => nav('/promises', { replace: true })}>우리 약속 보기</Button>} /></div>
   const who = (x: string | null) => (x === me ? '나' : nameOf(members, x))
   const pending = data.rules.find((x) => x.status === 'proposed' && x.replaces === r.id)
+  const pendingEnd = !!pending?.config.end
   const turns = r.type === 'turn' ? nextTurns(r, today, members, 4) : []
   const c = r.config as MoneyConfig
   const recent = data.expenses.filter((e) => e.rule_id === r.id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
@@ -40,7 +39,7 @@ export default function PromiseDetail() {
             <>
               {members.map((m) => <div key={m.id} className="hstack" style={{ justifyContent: 'space-between' }}><span className="t-b2 muted">{who(m.id)} 몫</span><span className="t-b1-m">{won(c.amounts?.[m.id] ?? 0)}</span></div>)}
               {nextMoneyDue(c, today) && <div className="hstack" style={{ justifyContent: 'space-between' }}><span className="t-b2 muted">다음에 낼 날</span><span className="t-b1-m">{shortLabel(nextMoneyDue(c, today)!)}</span></div>}
-              {c.account && <div className="hstack" style={{ justifyContent: 'space-between', gap: 12 }}><span className="t-b2 muted">계좌</span><button className="t-b1-m mint" style={{ textAlign: 'right' }} onClick={async () => { try { await navigator.clipboard.writeText(c.account!); app.toast('계좌번호를 복사했어요') } catch { app.toast(c.account!) } }}>{c.account} <Icon name="copy" size={14} /></button></div>}
+              {c.account && <div className="hstack" style={{ justifyContent: 'space-between', gap: 12 }}><span className="t-b2 muted">계좌</span><button className="t-b1-m mint" style={{ textAlign: 'right' }} onClick={async () => { try { await navigator.clipboard.writeText(c.account!); app.toast('계좌번호를 복사했어요') } catch { app.toast(`복사하지 못했어요 · ${c.account}`, { tone: 'info' }) } }}>{c.account} <Icon name="copy" size={14} /></button></div>}
             </>
           )}
           {r.type === 'money' && c.mode === 'alternate' && (
@@ -71,24 +70,20 @@ export default function PromiseDetail() {
 
         {r.message && <div><p className="t-c1-m muted" style={{ marginBottom: 6 }}>처음 제안할 때 남긴 말</p><div className="card-gray t-b1 ink">“{r.message}”</div></div>}
 
-        <div className="stack" style={{ paddingBottom: 24 }}>
+        {r.status === 'ended' && <div className="card-gray t-b2-m ink">둘이 합의해서 그만한 약속이에요</div>}
+        {r.status === 'active' && <div className="stack" style={{ paddingBottom: 24 }}>
           {pending ? (
-            <div className="card-mint t-b2-m mint">변경 제안 '{pending.title}'이 {pending.proposed_by === me ? `${mate?.name ?? '룸메이트'}님 답을 기다리는 중` : '답을 기다려요'}이에요</div>
+            <button className="banner" onClick={() => (pending.proposed_by === me ? nav('/promises') : openSheet({ type: 'respond', rule: pending }))}>
+              <span className="grow t-b2-m">{pendingEnd ? '그만하자는 제안' : `변경 제안 '${pending.title}'`}이 {pending.proposed_by === me ? `${mate?.name ?? '룸메이트'}님 답을 기다리는 중이에요` : '내 답을 기다려요'}</span>
+              <Icon name="right" size={18} className="muted-2" />
+            </button>
           ) : (
             <Button variant="secondary" onClick={() => openSheet({ type: 'propose', replaces: r })}>바꾸자고 제안하기</Button>
           )}
-          <Button variant="ghost" onClick={() => setEnd(true)}>이 약속 그만하기</Button>
-        </div>
+          {!pending && <Button variant="ghost" onClick={() => openSheet({ type: 'propose', ending: r })}>그만하자고 제안하기</Button>}
+        </div>}
       </main>
 
-      <Sheet open={end} onClose={() => setEnd(false)} title="이 약속을 그만할까요?" footer={
-        <>
-          <Button variant="danger" onClick={async () => { await app.endRule(r); app.toast('약속을 그만했어요'); setEnd(false); nav('/promises', { replace: true }) }}>그만하기</Button>
-          <Button variant="outline" onClick={() => setEnd(false)}>취소</Button>
-        </>
-      }>
-        <p className="t-b1 ink">'{r.title}' 약속이 우리 약속 목록과 오늘 할 일에서 사라져요. {mate ? `${mate.name}님에게도 바로 반영돼요.` : ''}</p>
-      </Sheet>
     </div>
   )
 }

@@ -35,7 +35,7 @@ function fresh(): DB {
   const comments: CommentRow[] = []
   for (const p of SEED_POSTS) {
     const id = uid()
-    posts.push({ id, author_id: null, anonymous: p.author_name === '익명', author_name: p.author_name, area: null, category: p.category, title: p.title, body: p.body, created_at: ago(p.hoursAgo), seedLikes: p.likes })
+    posts.push({ id, author_id: null, anonymous: p.author_name === '익명', author_name: p.author_name, area: p.hoursAgo < 30 ? '서울 마포구 망원동' : null, category: p.category, title: p.title, body: p.body, created_at: ago(p.hoursAgo), seedLikes: p.likes })
     p.comments.forEach(([name, body], i) => comments.push({ id: uid(), post_id: id, author_id: null, anonymous: name === '익명', author_name: name, body, created_at: ago(p.hoursAgo - 0.5 - i * 0.3) }))
   }
   return { session: null, accounts: [], profiles: [{ id: MATE, name: '유진', area: '서울 마포구 망원동' }], houses: [], members: [], events: [], rules: [], task_checks: [], expenses: [], posts, comments, likes: [] }
@@ -185,7 +185,7 @@ export const demoBackend: Backend = {
       later(8000, () => {
         const r = db.rules.find((x) => x.id === row.id)
         if (r && r.status === 'proposed') {
-          r.status = 'active'; r.responded_at = new Date().toISOString(); r.updated_at = r.responded_at
+          r.status = r.config.end ? 'ended' : 'active'; r.responded_at = new Date().toISOString(); r.updated_at = r.responded_at
           if (r.replaces) { const old = db.rules.find((x) => x.id === r.replaces); if (old) old.status = 'ended' }
         }
       })

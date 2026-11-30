@@ -19,7 +19,7 @@ export function EventCard({ e, me, members, today, onAck, onPromise, onDelete }:
     <article className={cx('ev-card', mine ? 'ev-mine' : 'ev-mate')}>
       <div className="ev-top">
         <span className="ev-icon"><Icon name={kindIcon(e.kind)} size={24} /></span>
-        <span className="ev-chip">{mine ? '내 일정' : kindLabel(e.kind)}</span>
+        <span className="ev-chip">{kindLabel(e.kind)}</span>
       </div>
       <div className="ev-when">{when}</div>
       <div className="ev-title"><Avatar label={mine ? '나' : nameOf(members, e.author_id)} mine={mine} />{eventTitle(e, me, members)}</div>
@@ -32,12 +32,12 @@ export function EventCard({ e, me, members, today, onAck, onPromise, onDelete }:
             ) : (
               <span className="ev-status wait"><Icon name="clock" size={16} />{mateName}님이 아직 못 봤어요</span>
             )}
-            {onDelete && <button className="ev-link" onClick={onDelete}>지우기</button>}
+            {onDelete && <button className="ev-link hit" onClick={onDelete}>지우기</button>}
           </>
         ) : (
           <>
             <AckButton done={!!e.acked_by} onClick={onAck} />
-            {onPromise && <button className="ev-link" onClick={onPromise}>이 일로 약속 정하기</button>}
+            {onPromise && <button className="ev-link hit" onClick={onPromise}>이 일로 약속 정하기</button>}
           </>
         )}
       </div>
@@ -47,9 +47,9 @@ export function EventCard({ e, me, members, today, onAck, onPromise, onDelete }:
 
 export function AckButton({ done, onClick }: { done: boolean; onClick?: () => void }) {
   return done ? (
-    <span className="ack ack-done"><Icon name="check" size={16} stroke={2.6} />확인함</span>
+    <span className="ack-done-text"><Icon name="check" size={16} stroke={2.6} />확인함</span>
   ) : (
-    <button className="ack ack-todo" onClick={onClick}>확인했어요</button>
+    <button className="ack ack-todo" onClick={onClick}>확인하기</button>
   )
 }
 
@@ -79,18 +79,20 @@ export function MiniEvent({ e, me, members, today, onAck }: { e: HouseEvent; me:
 export function TaskCard({ t, onToggle, onCopy }: { t: Task; onToggle: () => void; onCopy?: () => void }) {
   const done = !!t.check
   return (
-    <div className={cx('task', done && 'task-done')}>
+    <div className={cx('task', done && 'task-done')} role="button" tabIndex={0} aria-pressed={done}
+      aria-label={`${t.title} ${done ? '완료됨, 눌러서 취소' : '눌러서 완료'}`}
+      onClick={onToggle} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle() } }}>
       <div className="grow">
         <span className={cx('tag task-chip', t.kind === 'money' ? 'tag-orange' : 'tag-mint')}>{t.kind === 'money' ? '함께 내는 돈' : '차례'}</span>
         <div className="task-title">{t.title}</div>
-        <div className="task-sub">{done ? (t.kind === 'money' ? '냈어요 · 장부에 기록했어요' : '지켰어요') : t.sub}</div>
+        <div className="task-sub">{done ? (t.kind === 'money' ? '냈어요 · 장부에 기록했어요' : '했어요') : t.sub}</div>
         {!done && t.account && onCopy && (
-          <button className="task-link" onClick={onCopy}><Icon name="copy" size={15} />계좌 복사</button>
+          <button className="task-link hit" onClick={(e) => { e.stopPropagation(); onCopy() }}><Icon name="copy" size={15} />계좌 복사</button>
         )}
       </div>
-      <button className={cx('check', done && 'check-on')} aria-label={done ? '체크 해제' : '완료로 체크'} onClick={onToggle}>
+      <span className={cx('check', done && 'check-on')} aria-hidden="true">
         <Icon name="check" size={16} stroke={3} />
-      </button>
+      </span>
     </div>
   )
 }
@@ -115,7 +117,7 @@ export function WeekStrip({ today, selected, onSelect, dots }: { today: string; 
 }
 
 /* ── 달력: 날짜 고르기 공통 ── */
-export function Calendar({ value, onChange, min }: { value: string; onChange: (d: string) => void; min?: string }) {
+export function Calendar({ value, onChange, min, max }: { value: string; onChange: (d: string) => void; min?: string; max?: string }) {
   const [cursor, setCursor] = useState(() => { const d = fromISO(value || todayISO()); return new Date(d.getFullYear(), d.getMonth(), 1) })
   const y = cursor.getFullYear(), m = cursor.getMonth()
   const first = new Date(y, m, 1).getDay()
@@ -132,7 +134,7 @@ export function Calendar({ value, onChange, min }: { value: string; onChange: (d
       <div className="cal">
         {WEEK.map((w, i) => <div key={w} className={cx('cal-wd', i === 0 && 'sun')}>{w}</div>)}
         {cells.map((d, i) => d === null ? <div key={`b${i}`} /> : (
-          <button key={d} disabled={!!min && d < min} className={cx('cal-d', !!min && d < min && 'off', d === value && 'on', d === today && 'today', weekday(d) === 0 && 'sun')} onClick={() => onChange(d)}>
+          <button key={d} disabled={(!!min && d < min) || (!!max && d > max)} className={cx('cal-d', ((!!min && d < min) || (!!max && d > max)) && 'off', d === value && 'on', d === today && 'today', weekday(d) === 0 && 'sun')} onClick={() => onChange(d)}>
             <span>{fromISO(d).getDate()}</span>
           </button>
         ))}

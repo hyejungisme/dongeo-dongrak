@@ -23,7 +23,7 @@ function HouseArt() {
 }
 
 function Progress({ step }: { step: number }) {
-  return <div className="ob-progress">{[1, 2, 3].map((i) => <span key={i} className={cx(i <= step && 'on')} />)}</div>
+  return <div className="ob-progress" aria-label={`3단계 중 ${step}단계`}>{[1, 2, 3].map((i) => <span key={i} className={cx(i < step && 'on', i === step && 'cur')} />)}</div>
 }
 
 export function Start() {
@@ -32,7 +32,7 @@ export function Start() {
   const [busy, setBusy] = useState(false)
   const quick = async () => {
     setBusy(true)
-    try { setDemoMode(true); await startQuickDemo(); await boot() } catch (e) { toast((e as Error).message) } finally { setBusy(false) }
+    try { setDemoMode(true); await startQuickDemo(); await boot() } catch (e) { toast((e as Error).message, { tone: 'error' }) } finally { setBusy(false) }
   }
   return (
     <div className="ob">
@@ -44,8 +44,8 @@ export function Start() {
       </div>
       <div className="ob-foot">
         <Button onClick={() => nav('/intro/1')}>시작하기</Button>
+        <Button variant="outline" onClick={quick} disabled={busy}>가입 없이 둘러보기</Button>
         <Button variant="ghost" onClick={() => nav('/auth?mode=login')}>이미 계정이 있어요</Button>
-        <Button variant="ghost" onClick={quick} disabled={busy}>가입 없이 둘러보기</Button>
       </div>
     </div>
   )
@@ -60,12 +60,18 @@ export function Intro() {
   const nav = useNavigate()
   const n = Number(useParams().n ?? 1)
   const it = INTROS[n - 1] ?? INTROS[0]
-  const next = () => (n < INTROS.length ? nav(`/intro/${n + 1}`) : nav('/auth?mode=signup'))
+  const { boot, toast } = useApp()
+  const toSignup = async () => {
+    if (hasServer) { nav('/auth?mode=signup'); return }
+    // 서버 연결 전(데모): 이메일 없이 이 기기용 계정을 만들고 바로 이름 입력으로
+    try { setDemoMode(true); await backend().signUp(`local-${Date.now()}@demo`, 'demo-local'); await boot() } catch (e) { toast((e as Error).message, { tone: 'error' }) }
+  }
+  const next = () => (n < INTROS.length ? nav(`/intro/${n + 1}`) : toSignup())
   return (
     <div className="ob">
       <div className="ob-top">
         <button className="icon-btn" aria-label="뒤로" onClick={() => nav(-1)}><Icon name="left" size={24} /></button>
-        <button className="t-b2-m muted" style={{ padding: 12 }} onClick={() => nav('/auth?mode=signup')}>건너뛰기</button>
+        <button className="t-b2-m muted" style={{ padding: 12 }} onClick={toSignup}>건너뛰기</button>
       </div>
       <div className="ob-body" style={{ gap: 16 }}>
         <div className="ob-art"><div className="ob-disc"><Icon name={it.icon} size={56} stroke={1.8} /></div></div>
@@ -89,6 +95,8 @@ export function Auth() {
   const [pw, setPw] = useState('')
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
+  const [touched, setTouched] = useState(false)
+  const [showPw, setShowPw] = useState(false)
 
   const submit = async () => {
     setBusy(true)
@@ -103,13 +111,15 @@ export function Auth() {
       }
       await boot()
     } catch (e) {
-      toast((e as Error).message)
+      toast((e as Error).message, { tone: 'error' })
     } finally {
       setBusy(false)
     }
   }
 
-  const valid = /\S+@\S+\.\S+/.test(email) && pw.length >= 6
+  const emailOk = /\S+@\S+\.\S+/.test(email)
+  const emailBad = touched && !!email && !emailOk
+  const valid = emailOk && pw.length >= 6
 
   if (sent) {
     return (
@@ -133,10 +143,14 @@ export function Auth() {
         <h1 className="t-h1">{mode === 'signup' ? '이메일로 가입해요' : '다시 만나서 반가워요'}</h1>
         <p className="t-b1 muted" style={{ marginBottom: 16 }}>{mode === 'signup' ? '함께 사는 사람과 같은 집에 들어가려면 계정이 필요해요' : '가입한 이메일과 비밀번호를 입력해주세요'}</p>
         <Field label="이메일">
-          <input className="input" type="email" inputMode="email" autoComplete="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className="input" type="email" inputMode="email" autoComplete="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => setTouched(true)} aria-invalid={emailBad} />
+          {emailBad && <span className="field-hint t-c1-m orange-ink">이메일 형식을 확인해주세요 (예: name@example.com)</span>}
         </Field>
-        <Field label="비밀번호" hint={mode === 'signup' ? '6자 이상' : undefined}>
-          <input className="input" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} placeholder="비밀번호" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <Field label="비밀번호" hint={mode === 'signup' ? (pw && pw.length < 6 ? <span className="orange-ink">{6 - pw.length}자 더 입력해주세요 (6자 이상)</span> : '6자 이상') : undefined}>
+          <div className="pw-wrap">
+            <input className="input" type={showPw ? 'text' : 'password'} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} placeholder="비밀번호" value={pw} onChange={(e) => setPw(e.target.value)} />
+            <button type="button" className="pw-toggle hit" onClick={() => setShowPw(!showPw)} aria-label={showPw ? '비밀번호 숨기기' : '비밀번호 보기'}>{showPw ? '숨기기' : '보기'}</button>
+          </div>
         </Field>
         {!hasServer && (
           <div className="demo-note"><Icon name="info" size={16} />지금은 서버 연결 전이라 이 기기에만 저장되는 데모 계정으로 만들어져요.</div>
@@ -157,15 +171,17 @@ export function SetupName() {
   const nav = useNavigate()
   const { profile } = useApp()
   const [name, setName] = useState(profile?.name ?? sessionStorage.getItem('dgdr-name') ?? '')
+  const { phase } = useApp()
   const next = () => { sessionStorage.setItem('dgdr-name', name.trim()); nav('/setup/area') }
   return (
     <div className="ob">
-      <div className="ob-top"><span style={{ width: 40 }} /><Progress step={1} /><span style={{ width: 40 }} /></div>
+      <div className="ob-top">{phase === 'house' ? <button className="icon-btn" aria-label="뒤로" onClick={() => nav('/setup/house')}><Icon name="left" size={24} /></button> : <span style={{ width: 40 }} />}<Progress step={1} /><span style={{ width: 40 }} /></div>
       <div className="ob-body">
         <h1 className="t-h1">이름을 알려주세요</h1>
         <p className="t-b1 muted" style={{ marginBottom: 20 }}>함께 사는 사람에게 보이는 이름이에요</p>
         <Field label="이름">
           <input className="input-line" autoFocus maxLength={10} placeholder="예: 지민" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && name.trim() && next()} />
+          <span className="field-hint t-c1" style={{ textAlign: 'right' }}>{name.length}/10자</span>
         </Field>
       </div>
       <div className="ob-foot"><Button onClick={next} disabled={!name.trim()}>다음</Button></div>
@@ -194,7 +210,8 @@ export function SetupArea() {
       await saveProfile({ name: sessionStorage.getItem('dgdr-name') || profile?.name || '나', area: picked || q.trim() })
       sessionStorage.removeItem('dgdr-name')
       await boot()
-    } catch (e) { toast((e as Error).message) } finally { setBusy(false) }
+      nav('/setup/house', { replace: true })
+    } catch (e) { toast((e as Error).message, { tone: 'error' }) } finally { setBusy(false) }
   }
   return (
     <div className="ob">
@@ -228,17 +245,18 @@ export function SetupArea() {
 
 export function SetupHouse() {
   const { boot, toast, profile } = useApp()
+  const nav = useNavigate()
   const [mode, setMode] = useState<'choose' | 'join'>('choose')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true)
-    try { await fn(); await boot() } catch (e) { toast((e as Error).message) } finally { setBusy(false) }
+    try { await fn(); await boot() } catch (e) { toast((e as Error).message, { tone: 'error' }) } finally { setBusy(false) }
   }
   return (
     <div className="ob">
       <div className="ob-top">
-        {mode === 'join' ? <button className="icon-btn" aria-label="뒤로" onClick={() => setMode('choose')}><Icon name="left" size={24} /></button> : <span style={{ width: 40 }} />}
+        <button className="icon-btn" aria-label="뒤로" onClick={() => (mode === 'join' ? setMode('choose') : nav('/setup/area'))}><Icon name="left" size={24} /></button>
         <Progress step={3} /><span style={{ width: 40 }} />
       </div>
       {mode === 'choose' ? (
