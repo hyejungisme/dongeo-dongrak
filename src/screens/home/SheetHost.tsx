@@ -94,8 +94,8 @@ function RespondSheet({ rule, onClose }: { rule: Rule; onClose: () => void }) {
         {old && !ending && <div className="card-peach"><span className="t-c1-m orange-ink">바뀌는 약속</span><p className="t-b1-m" style={{ marginTop: 4 }}>{old.title} · {ruleSummary(old)}</p></div>}
         <div>
           <p className="t-b2 muted">{ending ? '좋다고 하면' : '이 약속이 정해지면'}</p>
-          <p className="t-b1-m" style={{ marginTop: 4 }}>{ending ? '우리 약속과 오늘 할 일에서 사라져요' : ruleSentence(rule)}</p>
-          {!ending && rule.type === 'money' && c.mode === 'fixed' && <p className="t-b2 ink" style={{ marginTop: 4 }}>내 몫 {won(c.amounts?.[me!] ?? 0)} · 정한 날에 '오늘 할 일'로 알려줘요</p>}
+          <p className="t-b1-m" style={{ marginTop: 4 }}>{ending ? '우리 약속과 오늘 지킬 약속에서 사라져요' : ruleSentence(rule)}</p>
+          {!ending && rule.type === 'money' && c.mode === 'fixed' && <p className="t-b2 ink" style={{ marginTop: 4 }}>내 몫 {won(c.amounts?.[me!] ?? 0)} · 정한 날에 '오늘 지킬 약속'으로 알려줘요</p>}
         </div>
       </div>
     </Sheet>

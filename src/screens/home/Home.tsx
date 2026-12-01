@@ -131,7 +131,7 @@ export default function Home() {
 
         {/* 다가오는 일주일 */}
         <section className="section">
-          <SectionHead title="다가오는 일주일" sub="날짜를 누르면 그날 일정과 할 일이 보여요" />
+          <SectionHead title="다가오는 일주일" sub="날짜를 누르면 그날 일정과 약속이 보여요" />
           <WeekStrip today={today} selected={sel} onSelect={select} dots={dots} />
         </section>
 
@@ -152,13 +152,13 @@ export default function Home() {
         )}
         <div className="band" />
 
-        {/* 오늘 할 일: 약속 중 내 차례 */}
+        {/* 오늘 지킬 약속: 약속 중 내 차례 */}
         <section className="section">
-          <SectionHead title={isToday ? '오늘 할 일' : `${dayLabel} 할 일`}
+          <SectionHead title={isToday ? '오늘 지킬 약속' : `${dayLabel} 지킬 약속`}
             badge={tasks.length ? (left ? `${left}개 남음` : '다 했어요') : undefined}
             right={<button className="more-btn hit" onClick={() => nav('/promises')}>우리 약속<Icon name="right" size={14} /></button>} />
           {tasks.length === 0 ? (
-            <p className="t-b2 muted" style={{ padding: '4px 0 8px' }}>{isToday ? '오늘은 내 차례인 할 일이 없어요' : '이 날은 내 차례인 할 일이 없어요'}</p>
+            <p className="t-b2 muted" style={{ padding: '4px 0 8px' }}>{isToday ? '오늘은 내 차례인 약속이 없어요' : '이 날은 내 차례인 약속이 없어요'}</p>
           ) : (
             <div className="stack">
               {tasks.map((t) => (

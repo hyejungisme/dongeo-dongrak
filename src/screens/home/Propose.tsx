@@ -215,7 +215,7 @@ export default function ProposeSheet({ preset, replaces, counterTo, editOf, endi
           )}
 
           {type === 'money' && mode === 'fixed' && (
-            <Field label="보낼 계좌 (선택)" hint="오늘 할 일에서 '계좌 복사'로 바로 복사할 수 있어요">
+            <Field label="보낼 계좌 (선택)" hint="오늘 지킬 약속에서 '계좌 복사'로 바로 복사할 수 있어요">
               <input className="input" placeholder="예: 카카오뱅크 3333-01-1234567" value={account} onChange={(e) => setAccount(e.target.value)} />
             </Field>
           )}
