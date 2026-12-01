@@ -8,7 +8,7 @@ import { WEEK, addDays, diffDays, fromISO, hourLabel, monthKey, weekday, won } f
 export const EVENT_KINDS: { kind: EventKind; label: string; desc: string; icon: string }[] = [
   { kind: 'guest', label: '손님', desc: '친구나 가족이 놀러 와요', icon: 'users' },
   { kind: 'late', label: '늦게', desc: '늦게 들어와요', icon: 'moon' },
-  { kind: 'home', label: '재택', desc: '집에서 일하거나 공부해요', icon: 'laptop' },
+  { kind: 'home', label: '재택', desc: '집에서 일하거나 공부해요', icon: 'remote' },
   { kind: 'etc', label: '기타', desc: '그 밖에 알려두고 싶은 일', icon: 'dots' },
 ]
 

@@ -52,7 +52,7 @@ export function Start() {
 }
 
 const INTROS = [
-  { icon: 'calendar', title: '오늘 우리 집에 생길 일을\n미리 알 수 있어요', desc: '룸메이트의 손님, 늦은 귀가, 재택처럼 나에게 영향을 주는 일만 모아 보여줘요' },
+  { icon: 'users', title: '나와 룸메이트 사이에 생길 일을\n미리 주고받아요', desc: '손님 초대, 늦은 귀가, 재택처럼 서로에게 영향을 주는 일만 알려주고 확인해요' },
   { icon: 'sparkle', title: '말하기 어려운 건\n약속으로 제안해요', desc: '직접 꺼내기 어려운 이야기도 앱이 대신 정중하게 전해줘요' },
 ]
 
@@ -218,7 +218,7 @@ export function SetupArea() {
       <div className="ob-top"><button className="icon-btn" aria-label="뒤로" onClick={() => nav('/setup/name')}><Icon name="left" size={24} /></button><Progress step={2} /><span style={{ width: 40 }} /></div>
       <div className="ob-body">
         <h1 className="t-h1">어느 동네에 살고 있나요?</h1>
-        <p className="t-b1 muted" style={{ marginBottom: 12 }}>우리 동네 공동구매와 이야기를 먼저 보여줘요</p>
+        <p className="t-b1 muted" style={{ marginBottom: 12 }}>우리 동네 이웃의 동거 · 자취 이야기를 먼저 보여줘요</p>
         <label className="search-box">
           <Icon name="search" size={20} />
           <input placeholder="동 이름으로 찾기 (예: 망원)" value={q} onChange={(e) => { setQ(e.target.value); setPicked('') }} />

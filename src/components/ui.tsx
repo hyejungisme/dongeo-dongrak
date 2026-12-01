@@ -36,14 +36,14 @@ export function TabBar() {
   const section = pathname.startsWith('/find') ? '/find' : pathname.startsWith('/my') ? '/my' : '/'
   const tabs = [
     { to: '/', label: '공동생활', icon: 'home' },
-    { to: '/find', label: '찾기', icon: 'search' },
+    { to: '/find', label: '커뮤니티', icon: 'comment' },
     { to: '/my', label: '마이', icon: 'user' },
   ]
   return (
     <nav className="tabbar">
       {tabs.map((t) => (
         <NavLink key={t.to} to={t.to} className={cx('tab', section === t.to && 'tab-on')} aria-current={section === t.to ? 'page' : undefined}>
-          <Icon name={t.icon} size={24} fill={section === t.to && t.icon !== 'search'} stroke={section === t.to ? 2.4 : 2} /><span>{t.label}</span>
+          <Icon name={t.icon} size={24} fill={section === t.to} stroke={section === t.to ? 2.4 : 2} /><span>{t.label}</span>
         </NavLink>
       ))}
     </nav>

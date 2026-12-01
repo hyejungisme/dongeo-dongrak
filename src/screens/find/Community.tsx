@@ -9,6 +9,12 @@ import type { Comment, Post, PostCategory } from '../../lib/types'
 
 const CATS: PostCategory[] = ['동거 고민', '자취 꿀팁', '정산·돈', '질문']
 const FILTERS = ['전체', '우리 동네', ...CATS, '내 글'] as const
+const GUIDE: Record<PostCategory, { tip: string; ph: string }> = {
+  '동거 고민': { tip: '어떤 상황인지, 룸메이트와 이미 이야기해 봤는지 적어주면 이웃이 더 잘 도와줄 수 있어요', ph: '예) 같이 산 지 3개월인데 설거지를 거의 제가 해요. 말을 꺼내 봤는데…' },
+  '정산·돈': { tip: '항목과 금액, 지금 나누는 방식을 함께 적어주세요', ph: '예) 관리비 13만 원을 반반 내는데, 재택하는 쪽이 전기를 더 써서…' },
+  '자취 꿀팁': { tip: '직접 해 보고 효과가 있었던 방법을 나눠주세요', ph: '예) 원룸 습기 잡는 법: 1. 제습제는 옷장 아래쪽에…' },
+  '질문': { tip: '궁금한 점을 한 문장으로 먼저 적고, 상황을 덧붙여 주세요', ph: '예) 손님이 자고 가는 건 한 달에 몇 번까지 괜찮으세요?' },
+}
 const catTone = (c: string) => (c === '동거 고민' ? 'tag-mint' : c === '정산·돈' ? 'tag-orange' : '')
 
 export function Community() {
@@ -45,7 +51,7 @@ export function Community() {
           </button>
         ))}
       </main>
-      <button className="fab" onClick={() => nav('/find/community/write')}><Icon name="pen" size={18} />글쓰기</button>
+      <button className="fab" onClick={() => nav(`/find/community/write${(CATS as string[]).includes(f) ? '?c=' + encodeURIComponent(f) : ''}`)}><Icon name="pen" size={18} />글쓰기</button>
       <TabBar />
     </div>
   )
@@ -98,6 +104,12 @@ export function PostDetail() {
             <button className={cx('hstack t-b2-m', post.liked ? 'orange' : 'ink')} style={{ gap: 4 }} onClick={like}><Icon name="heart" size={18} fill={post.liked} />좋아요 {post.like_count}</button>
             <span className="hstack t-b2-m ink" style={{ gap: 4 }}><Icon name="comment" size={18} />댓글 {post.comment_count}</span>
           </div>
+          {post.category !== '자취 꿀팁' && (
+            <div className="promise-hint">
+              <span className="row-text"><span className="t-b2-m">우리 집에도 정해두면 좋을 이야기인가요?</span><span className="t-c1 muted">직접 말하기 어렵다면 룸메이트에게 약속으로 제안해 보세요</span></span>
+              <Button small full={false} onClick={() => app.openSheet({ type: 'propose' })}>약속 제안</Button>
+            </div>
+          )}
         </section>
         <div className="band" />
         <section className="section">
@@ -132,7 +144,9 @@ export function PostDetail() {
 export function PostWrite() {
   const app = useApp()
   const nav = useNavigate()
-  const [cat, setCat] = useState<PostCategory>('동거 고민')
+  const [sp] = useSearchParams()
+  const initial = sp.get('c') as PostCategory | null
+  const [cat, setCat] = useState<PostCategory>(initial && CATS.includes(initial) ? initial : '동거 고민')
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [anon, setAnon] = useState(true)
@@ -149,9 +163,10 @@ export function PostWrite() {
     <div className="screen">
       <AppBar back title="글쓰기" right={<Button small full={false} onClick={submit} disabled={!title.trim() || !body.trim() || busy}>등록</Button>} />
       <main className="scroll pad stack-24" style={{ paddingTop: 8 }}>
-        <Field label="주제"><div className="wrap">{CATS.map((c) => <Chip key={c} on={cat === c} onClick={() => setCat(c)}>{c}</Chip>)}</div></Field>
+        <Field label="주제"><div className="wrap">{CATS.map((c) => <Chip key={c} on={cat === c} onClick={() => setCat(c)}>{c}</Chip>)}</div>
+          <p className="t-c1 muted" style={{ marginTop: 8 }}>{GUIDE[cat].tip}</p></Field>
         <Field label="제목"><input className="input" maxLength={60} placeholder="제목을 입력해주세요" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
-        <Field label="내용"><textarea className="textarea" style={{ minHeight: 220 }} maxLength={2000} placeholder="우리 동네 이웃과 나누고 싶은 이야기를 적어주세요" value={body} onChange={(e) => setBody(e.target.value)} /></Field>
+        <Field label="내용"><textarea className="textarea" style={{ minHeight: 220 }} maxLength={2000} placeholder={GUIDE[cat].ph} value={body} onChange={(e) => setBody(e.target.value)} /></Field>
         <button className="hstack" onClick={() => setAnon(!anon)} style={{ textAlign: 'left' }}>
           <span className={cx('check', anon && 'check-on')}><Icon name="check" size={14} stroke={3} /></span>
           <span className="t-b1 ink">익명으로 올리기</span>

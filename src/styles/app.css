@@ -157,7 +157,7 @@ a { color: inherit; text-decoration: none; }
 .ev-icon { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; }
 .ev-mate .ev-icon { background: var(--color-white); color: var(--color-sky-ink); }
 .ev-mine .ev-icon { background: var(--color-white); color: var(--color-primary-ink); }
-.ev-chip { height: 23px; padding: 0 8px; border-radius: 6px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 500; }
+.ev-chip { height: 30px; padding: 0 12px; border-radius: 8px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 700; }
 .ev-mate .ev-chip { background: var(--color-navy-2); color: var(--color-gray-300); }
 .ev-mine .ev-chip { background: var(--color-white); color: var(--color-primary-ink); }
 .ev-when { font-size: 14px; font-weight: 500; margin-bottom: 8px; }
@@ -218,8 +218,8 @@ a { color: inherit; text-decoration: none; }
   transition: transform .2s, opacity .2s;
 }
 .fab-hidden { transform: translateY(24px); opacity: 0; pointer-events: none; }
-.home-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.home-actions .btn { height: 50px; font-size: 15px; }
+.section-action { margin-top: 12px; }
+.section-action .btn { height: 50px; font-size: 15px; }
 
 /* ── 오늘 지킬 약속 (TaskCard) ── */
 .task { cursor: pointer; display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 18px; background: var(--color-white); box-shadow: 0 0 0 1px var(--color-gray-200); }
@@ -373,3 +373,21 @@ a { color: inherit; text-decoration: none; }
 .pw-wrap { position: relative; }
 .pw-wrap .input { padding-right: 72px; }
 .pw-toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 700; color: var(--color-text-sub); }
+
+/* ── 우리 약속: 진행 중인 제안 영역 ── */
+.proposal-zone { margin: 12px var(--space-gutter) 4px; padding: 20px 16px 16px; border-radius: 20px; background: var(--color-primary-soft); border: 1px solid #BFEBDD; }
+.pz-head { display: flex; align-items: center; gap: 6px; color: var(--color-primary-ink); }
+.pz-head h2 { color: var(--color-gray-900); }
+.pz-count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--color-primary-ink); color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.pz-sub { color: var(--color-text-sub); margin: 4px 0 6px; }
+.pz-label { font-size: 13px; font-weight: 600; color: var(--color-primary-ink); margin: 14px 2px 8px; }
+.pz-card { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: #fff; border-radius: 14px; padding: 14px 16px; margin-bottom: 8px; }
+.pz-received { box-shadow: inset 0 0 0 1.5px var(--color-primary); }
+.pz-kicker { color: var(--color-primary-ink); }
+.pz-cta { flex: none; height: 34px; padding: 0 14px; border-radius: 10px; background: var(--color-primary-ink); color: #fff; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; }
+
+/* ── 커뮤니티 홈 ── */
+.board-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.board-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px; border-radius: 16px; background: var(--color-gray-50); text-align: left; }
+.board-card .icon-tile { margin-bottom: 6px; }
+.promise-hint { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 14px 16px; border-radius: 14px; background: var(--color-primary-soft); }

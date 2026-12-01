@@ -90,9 +90,9 @@ export default function Home() {
         <section style={{ paddingBottom: 20 }}>
           <div className="pad">
             {isToday ? (
-              <SectionHead title="오늘 일정" badge={`${dayEvents.length}개`} />
+              <SectionHead title="오늘 일정" badge={`${dayEvents.length}개`} sub="내가 알린 일정과 룸메이트가 알린 일정이 카드로 보여요" />
             ) : (
-              <SectionHead title={longLabel(sel)} badge={`${dayEvents.length}개`} right={
+              <SectionHead title={longLabel(sel)} badge={`${dayEvents.length}개`} sub="내가 알린 일정과 룸메이트가 알린 일정이 카드로 보여요" right={
                 <button className="more-btn hit" onClick={() => select(today)}><Icon name="left" size={14} />오늘로</button>
               } />
             )}
@@ -121,11 +121,9 @@ export default function Home() {
             )}
             <div style={{ flex: 'none', width: 10 }} />
           </div>
-          <div className="pad home-actions" style={{ marginTop: 12 }}>
-            <Button variant="outline" onClick={() => openSheet({ type: 'announce', date: sel })}><Icon name="calendar" size={18} />일정 알리기</Button>
-            <Button variant="outline" onClick={() => openSheet({ type: 'propose' })}><Icon name="sparkle" size={18} />약속 제안</Button>
+          <div className="pad section-action">
+            <Button variant="outline" onClick={() => openSheet({ type: 'announce', date: sel })}><Icon name="plus" size={18} stroke={2.4} />일정 알리기</Button>
           </div>
-          <p className="pad t-c1 muted" style={{ marginTop: 8 }}>일정은 그날만 알리는 일, 약속은 둘이 함께 정해 계속 지키는 규칙이에요</p>
         </section>
         <div className="band" />
 
@@ -156,6 +154,7 @@ export default function Home() {
         <section className="section">
           <SectionHead title={isToday ? '오늘 지킬 약속' : `${dayLabel} 지킬 약속`}
             badge={tasks.length ? (left ? `${left}개 남음` : '다 했어요') : undefined}
+            sub="함께 정한 약속 중 내 차례만 보여요 · 새 약속은 둘 다 좋다고 하면 시작돼요"
             right={<button className="more-btn hit" onClick={() => nav('/promises')}>우리 약속<Icon name="right" size={14} /></button>} />
           {tasks.length === 0 ? (
             <p className="t-b2 muted" style={{ padding: '4px 0 8px' }}>{isToday ? '오늘은 내 차례인 약속이 없어요' : '이 날은 내 차례인 약속이 없어요'}</p>
@@ -171,6 +170,9 @@ export default function Home() {
               ))}
             </div>
           )}
+          <div className="section-action">
+            <Button variant="outline" onClick={() => openSheet({ type: 'propose' })}><Icon name="plus" size={18} stroke={2.4} />약속 제안</Button>
+          </div>
         </section>
         <div className="band" />
 

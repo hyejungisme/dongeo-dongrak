@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { HouseEvent, Member } from '../lib/types'
-import { eventPhase, eventTitle, eventWhen, kindIcon, kindLabel, nameOf } from '../lib/logic'
+import { eventPhase, eventTitle, eventWhen, kindLabel, nameOf } from '../lib/logic'
 import { WEEK, addDays, fromISO, toISO, todayISO, weekday } from '../lib/date'
 import type { Task } from '../lib/logic'
 import { Avatar, cx } from './ui'
@@ -18,7 +18,6 @@ export function EventCard({ e, me, members, today, onAck, onPromise, onDelete }:
   return (
     <article className={cx('ev-card', mine ? 'ev-mine' : 'ev-mate')}>
       <div className="ev-top">
-        <span className="ev-icon"><Icon name={kindIcon(e.kind)} size={24} /></span>
         <span className="ev-chip">{kindLabel(e.kind)}</span>
       </div>
       <div className="ev-when">{when}</div>

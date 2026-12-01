@@ -36,24 +36,30 @@ export default function Promises() {
       <AppBar back title="우리 약속" />
       <main className="scroll scroll-fab">
         {(sent.length > 0 || received.length > 0) && (
-          <section className="section" style={{ marginBottom: 10 }}>
+          <section className="proposal-zone">
+            <div className="pz-head">
+              <Icon name="sparkle" size={18} />
+              <h2 className="t-t2">진행 중인 제안</h2>
+              <span className="pz-count">{received.length + sent.length}</span>
+            </div>
+            <p className="t-c1 pz-sub">아직 약속이 아니에요 · 둘 다 좋다고 하면 아래 ‘함께 정한 약속’으로 옮겨져요</p>
             {received.length > 0 && (
               <>
-                <h2 className="t-t2" style={{ marginBottom: 4 }}>받은 제안</h2>
+                <p className="pz-label">받은 제안 · 내가 답할 차례</p>
                 {received.map((r) => (
-                  <button key={r.id} className="row" onClick={() => openSheet({ type: 'respond', rule: r })}>
-                    <span className="row-text"><span className="t-c1-m mint">{nameOf(members, r.proposed_by)}님이 답을 기다려요{r.config.end ? ' · 그만하자는 제안' : ''}</span><span className="t-b1-m">{r.title}</span></span>
-                    <Icon name="right" size={18} className="muted-2" />
+                  <button key={r.id} className="pz-card pz-received" onClick={() => openSheet({ type: 'respond', rule: r })}>
+                    <span className="row-text"><span className="t-c1-m pz-kicker">{nameOf(members, r.proposed_by)}님이 답을 기다려요{r.config.end ? ' · 그만하자는 제안' : r.replaces ? ' · 변경 제안' : ''}</span><span className="t-b1-m">{r.title}</span></span>
+                    <span className="pz-cta">답하기</span>
                   </button>
                 ))}
               </>
             )}
             {sent.length > 0 && (
               <>
-                <h2 className="t-t2" style={{ marginTop: received.length ? 16 : 0, marginBottom: 4 }}>보낸 제안</h2>
+                <p className="pz-label">보낸 제안 · 답 기다리는 중</p>
                 {sent.map((r) => (
-                  <button key={r.id} className="row" onClick={() => setCancel(r)}>
-                    <span className="row-text"><span className="t-c1 muted">{mate ? `${mateName}님 답 기다리는 중` : '룸메이트가 들어오면 보여요'}{r.config.end ? ' · 그만하자는 제안' : ''}</span><span className="t-b1-m">{r.title}</span></span>
+                  <button key={r.id} className="pz-card" onClick={() => setCancel(r)}>
+                    <span className="row-text"><span className="t-c1 muted">{mate ? `${mateName}님 답 기다리는 중` : '룸메이트가 들어오면 보여요'}{r.config.end ? ' · 그만하자는 제안' : r.replaces ? ' · 변경 제안' : ''}</span><span className="t-b1-m">{r.title}</span></span>
                     <Icon name="right" size={18} className="muted-2" />
                   </button>
                 ))}

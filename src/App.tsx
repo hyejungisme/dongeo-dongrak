@@ -10,7 +10,6 @@ import Ledger from './screens/home/Ledger'
 import Notifications from './screens/home/Notifications'
 import SheetHost from './screens/home/SheetHost'
 import FindHome from './screens/find/FindHome'
-import { GroupBuyList, GroupBuyDetail } from './screens/find/GroupBuy'
 import { Community, PostDetail, PostWrite } from './screens/find/Community'
 import FindSearch from './screens/find/FindSearch'
 import { MyHome, MyProfile, NotifySettings, Privacy, Help } from './screens/my/My'
@@ -57,8 +56,6 @@ export default function App() {
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/find" element={<FindHome />} />
         <Route path="/find/search" element={<FindSearch />} />
-        <Route path="/find/groupbuy" element={<GroupBuyList />} />
-        <Route path="/find/groupbuy/:id" element={<GroupBuyDetail />} />
         <Route path="/find/community" element={<Community />} />
         <Route path="/find/community/write" element={<PostWrite />} />
         <Route path="/find/community/:id" element={<PostDetail />} />
