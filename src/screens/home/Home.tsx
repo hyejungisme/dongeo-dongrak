@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useApp } from '../../lib/store'
-import { AppBar, Button, Row, SectionHead, TabBar, cx } from '../../components/ui'
+import { AppBar, Button, Row, SectionHead, TabBar } from '../../components/ui'
 import { EventCard, TaskCard, WeekStrip } from '../../components/cards'
 import { Icon } from '../../components/Icon'
 import { diffDays, fromISO, longLabel, won } from '../../lib/date'
@@ -19,17 +19,6 @@ export default function Home() {
   const isToday = sel === today
   const unseen = useUnseen()
   const loc = useLocation()
-  const actionsRef = useRef<HTMLDivElement>(null)
-  const [showFab, setShowFab] = useState(false)
-
-  // 위쪽 '일정 알리기 · 약속 제안' 버튼이 화면 밖으로 나가면 그때 플로팅 버튼을 보여줘요
-  useEffect(() => {
-    const el = actionsRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(([en]) => setShowFab(!en.isIntersecting && en.boundingClientRect.top < 0))
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
 
   const dayEvents = useMemo(() => sortEvents(data.events.filter((e) => e.date === sel), today), [data.events, sel, today])
   const tasks = useMemo(() => tasksFor(sel, me!, data.rules, data.checks, members, today), [sel, me, data.rules, data.checks, members, today])
@@ -86,7 +75,7 @@ export default function Home() {
           <Icon name="bell" size={24} fill />{unseen > 0 && <span className="dot-badge" />}
         </button>
       } />
-      <main className="scroll scroll-fab">
+      <main className="scroll">
         {!mate && (
           <div className="pad" style={{ marginBottom: 16 }}>
             <button className="banner banner-orange" onClick={() => nav('/my/profile')}>
@@ -132,7 +121,7 @@ export default function Home() {
             )}
             <div style={{ flex: 'none', width: 10 }} />
           </div>
-          <div className="pad home-actions" ref={actionsRef} style={{ marginTop: 12 }}>
+          <div className="pad home-actions" style={{ marginTop: 12 }}>
             <Button variant="outline" onClick={() => openSheet({ type: 'announce', date: sel })}><Icon name="calendar" size={18} />일정 알리기</Button>
             <Button variant="outline" onClick={() => openSheet({ type: 'propose' })}><Icon name="sparkle" size={18} />약속 제안</Button>
           </div>
@@ -200,7 +189,6 @@ export default function Home() {
             onClick={() => nav('/promises')} />
         </section>
       </main>
-      <button className={cx('fab', !showFab && 'fab-hidden')} aria-hidden={!showFab} tabIndex={showFab ? 0 : -1} onClick={() => openSheet({ type: 'propose' })}><Icon name="plus" size={18} stroke={2.6} />약속 제안</button>
       <TabBar />
     </div>
   )
