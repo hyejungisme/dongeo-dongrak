@@ -44,7 +44,7 @@ export function TabBar() {
     <nav className="tabbar">
       {tabs.map((t) => (
         <NavLink key={t.to} to={t.to} className={cx('tab', section === t.to && 'tab-on')} aria-current={section === t.to ? 'page' : undefined}>
-          {t.to === '/' ? <TogetherIcon size={24} /> : <Icon name={t.icon} size={24} fill={section === t.to} stroke={section === t.to ? 2.4 : 2} />}<span>{t.label}</span>
+          {t.to === '/' ? <TogetherIcon size={24} fill={section === t.to} /> : <Icon name={t.icon} size={24} fill={section === t.to} stroke={section === t.to ? 2.4 : 2} />}<span>{t.label}</span>
         </NavLink>
       ))}
     </nav>
