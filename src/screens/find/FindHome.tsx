@@ -29,7 +29,6 @@ export default function FindHome() {
   const hot = [...posts].sort((a, b) => score(b) - score(a)).slice(0, 3)
   const near = posts.filter((p) => !!area && p.area === area)
   const fresh = [...(near.length ? near : posts)].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 3)
-  const count = (c: PostCategory) => posts.filter((p) => p.category === c).length
 
   return (
     <div className="screen">
@@ -51,7 +50,6 @@ export default function FindHome() {
                 <span className={`icon-tile ${b.tone}`}><Icon name={b.icon} size={20} /></span>
                 <span className="t-t2">{b.cat}</span>
                 <span className="t-c1 muted">{b.desc}</span>
-                <span className="t-c1-m mint">글 {count(b.cat)}개</span>
               </button>
             ))}
           </div>
