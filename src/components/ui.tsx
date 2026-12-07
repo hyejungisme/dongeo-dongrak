@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { TogetherIcon } from './Brand'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from './Icon'
 import { useApp } from '../lib/store'
@@ -43,7 +44,7 @@ export function TabBar() {
     <nav className="tabbar">
       {tabs.map((t) => (
         <NavLink key={t.to} to={t.to} className={cx('tab', section === t.to && 'tab-on')} aria-current={section === t.to ? 'page' : undefined}>
-          <Icon name={t.icon} size={24} fill={section === t.to} stroke={section === t.to ? 2.4 : 2} /><span>{t.label}</span>
+          {t.to === '/' ? <TogetherIcon size={24} /> : <Icon name={t.icon} size={24} fill={section === t.to} stroke={section === t.to ? 2.4 : 2} />}<span>{t.label}</span>
         </NavLink>
       ))}
     </nav>

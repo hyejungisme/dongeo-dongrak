@@ -393,3 +393,4 @@ a { color: inherit; text-decoration: none; }
 .promise-hint { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 14px 16px; border-radius: 14px; background: var(--color-primary-soft); }
 
 .ob-mascot { display: block; height: 220px; width: auto; margin: 0 auto; }
+.ob-logo { display: block; margin: 12px auto 4px; color: var(--color-primary-ink); }

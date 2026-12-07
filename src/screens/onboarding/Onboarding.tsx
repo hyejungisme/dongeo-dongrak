@@ -6,6 +6,7 @@ import { useApp } from '../../lib/store'
 import { backend, hasServer, setDemoMode } from '../../lib/backend'
 import { startQuickDemo } from '../../lib/backend/demo'
 import mascot from '../../assets/mascot.png'
+import { Logo } from '../../components/Brand'
 
 function HouseArt() {
   return <img src={mascot} alt="" aria-hidden="true" className="ob-mascot" />
@@ -27,7 +28,7 @@ export function Start() {
     <div className="ob">
       <div className="ob-body" style={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 16 }}>
         <HouseArt />
-        <p className="t-h2 mint" style={{ marginTop: 12 }}>동거동락</p>
+        <Logo width={148} className="ob-logo" />
         <h1 className="t-h1">둘이 사는 집의 일정, 약속, 돈을<br />한곳에서 함께 관리해요</h1>
         <p className="t-b2 muted">오늘 우리 집에 생길 일을 미리 알고<br />말하기 어려운 건 약속으로 제안해요</p>
       </div>
