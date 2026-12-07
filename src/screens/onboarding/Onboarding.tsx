@@ -5,21 +5,10 @@ import { Button, Field, cx } from '../../components/ui'
 import { useApp } from '../../lib/store'
 import { backend, hasServer, setDemoMode } from '../../lib/backend'
 import { startQuickDemo } from '../../lib/backend/demo'
+import mascot from '../../assets/mascot.png'
 
 function HouseArt() {
-  return (
-    <svg width="220" height="198" viewBox="0 0 220 198" aria-hidden="true">
-      <circle cx="110" cy="92" r="86" fill="var(--color-primary-soft)" />
-      <ellipse cx="110" cy="176" rx="86" ry="10" fill="var(--color-primary-soft)" />
-      <rect x="150" y="38" width="16" height="36" rx="4" fill="#9FE8D6" />
-      <path d="M46 92 110 44l64 48v76H46z" fill="#fff" />
-      <path d="M30 98 110 36l80 62" stroke="var(--color-primary)" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <rect x="64" y="112" width="30" height="24" rx="6" fill="#FFD27A" />
-      <rect x="126" y="112" width="30" height="24" rx="6" fill="#FFD27A" />
-      <rect x="96" y="128" width="28" height="44" rx="8" fill="var(--color-primary-strong)" />
-      <circle cx="117" cy="150" r="2.5" fill="#fff" />
-    </svg>
-  )
+  return <img src={mascot} alt="" aria-hidden="true" className="ob-mascot" />
 }
 
 function Progress({ step }: { step: number }) {
