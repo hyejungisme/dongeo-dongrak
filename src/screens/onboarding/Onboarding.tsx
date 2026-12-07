@@ -160,11 +160,21 @@ export function SetupName() {
   const nav = useNavigate()
   const { profile } = useApp()
   const [name, setName] = useState(profile?.name ?? sessionStorage.getItem('dgdr-name') ?? '')
-  const { phase } = useApp()
+  const { phase, boot } = useApp()
   const next = () => { sessionStorage.setItem('dgdr-name', name.trim()); nav('/setup/area') }
+  // 뒤로: 집 만들기 중이면 그 화면으로, 막 가입한 상태면 가입을 되돌리고 바로 전 단계(소개 · 가입 화면)로
+  const back = async () => {
+    if (phase === 'house') { nav('/setup/house'); return }
+    sessionStorage.setItem('dgdr-name', name.trim())
+    const demo = backend().mode === 'demo'
+    await backend().signOut()
+    if (demo && hasServer) setDemoMode(false)
+    await boot()
+    nav(demo ? `/intro/${INTROS.length}` : '/auth?mode=signup', { replace: true })
+  }
   return (
     <div className="ob">
-      <div className="ob-top">{phase === 'house' ? <button className="icon-btn" aria-label="뒤로" onClick={() => nav('/setup/house')}><Icon name="left" size={24} /></button> : <span style={{ width: 40 }} />}<Progress step={1} /><span style={{ width: 40 }} /></div>
+      <div className="ob-top"><button className="icon-btn" aria-label="이전 단계로" onClick={back}><Icon name="left" size={24} /></button><Progress step={1} /><span style={{ width: 40 }} /></div>
       <div className="ob-body">
         <h1 className="t-h1">이름을 알려주세요</h1>
         <p className="t-b1 muted" style={{ marginBottom: 20 }}>함께 사는 사람에게 보이는 이름이에요</p>
